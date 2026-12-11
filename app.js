@@ -300,7 +300,7 @@ function buildPreset(name) {
       comp(1, 3, 'R', { R: '100' }, 'h');
       wire(2, 3);
       wire(2, 2);
-      comp(3, 2, 'R', { R: '10' }, 'h');
+      comp(3, 2, 'R', { R: '200' }, 'h');
       wire(4, 2);
       wire(5, 2);
       wire(5, 3);
