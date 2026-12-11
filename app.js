@@ -3469,8 +3469,14 @@ function bindUi() {
 function boot() {
   readColors();
   bindUi();
-  if (!restoreFromHash() && !restoreState()) loadPreset('randles');
+  const fromHash = restoreFromHash();
+  if (!fromHash && !restoreState()) loadPreset('randles');
   else {
+    if (fromHash) {
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
+      saveState();
+      showToast('共有リンクから回路を読み込みました');
+    }
     syncControls();
     computeCurves();
   }
