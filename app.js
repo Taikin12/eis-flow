@@ -1052,42 +1052,28 @@ function drawElemBody(ctx, x, y, w, h, block, selected, hideValue) {
   ctx.clip();
 
   const vertical = block.orientation === 'v';
+  const twoParam = t.params.length > 1;
+
+  // Unified layout for both orientations: name top-left, value bottom-centre, glyph centred.
+  if (!hideValue) {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillStyle = colors.ink;
+    ctx.font = `700 ${twoParam ? Math.max(7, Math.min(8.5, w * 0.16)) : Math.max(8, Math.min(9.5, w * 0.16))}px ui-monospace, monospace`;
+    ctx.fillText(compactParamText(block), x + w / 2, y + h - 4, w - 10);
+  }
+
+  ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = col;
-
-  const twoParam = t.params.length > 1;
-  if (vertical && !twoParam) {
-    // top row: name (left) and value (right); glyph in the lower half
-    ctx.font = `800 ${Math.max(7.5, Math.min(9, w * 0.18))}px ui-monospace, monospace`;
-    ctx.textAlign = 'left';
-    ctx.fillText(labelText, x + 6, y + 10, w * 0.34);
-
-    if (!hideValue) {
-      ctx.fillStyle = colors.ink;
-      ctx.font = `700 ${Math.max(7, Math.min(8.5, w * 0.16))}px ui-monospace, monospace`;
-      ctx.textAlign = 'right';
-      ctx.fillText(compactParamText(block), x + w - 6, y + 10, w * 0.5);
-    }
-  } else {
-    if (!hideValue) {
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'bottom';
-      ctx.fillStyle = colors.ink;
-      ctx.font = `700 ${twoParam ? Math.max(7, Math.min(8.5, w * 0.16)) : Math.max(8, Math.min(9.5, w * 0.16))}px ui-monospace, monospace`;
-      ctx.fillText(compactParamText(block), x + w / 2, y + h - 4, w - 10);
-    }
-    ctx.textAlign = vertical ? 'left' : 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = col;
-    ctx.font = `800 ${fs}px ui-monospace, monospace`;
-    ctx.fillText(labelText, vertical ? x + 6 : x + w / 2, vertical ? y + 10 : y + 13, w - 12);
-  }
+  ctx.font = `800 ${Math.max(7.5, Math.min(9.5, w * 0.19))}px ui-monospace, monospace`;
+  ctx.fillText(labelText, x + 6, y + 10, w - 12);
   ctx.restore();
 
   const cx = x + w / 2;
-  const cy = vertical ? (twoParam ? y + h * 0.52 : y + h * 0.64) : y + h * 0.47;
+  const cy = y + h * (vertical ? 0.5 : (twoParam ? 0.54 : 0.56));
   let gs = Math.max(0.55, Math.min(1.15, w / 74));
-  if (vertical) gs *= 0.8;
+  if (vertical) gs *= 0.65;
   ctx.save();
   ctx.translate(cx, cy);
   if (vertical) ctx.rotate(Math.PI / 2);
