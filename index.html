@@ -6,7 +6,7 @@
 <title>EIS フロー</title>
 <meta name="description" content="電気化学インピーダンス (EIS) の等価回路をグリッド上で組み、電流の流れを線の太さと流れで可視化するシミュレータ。">
 <link rel="stylesheet" href="vendor/dads/tokens.css">
-<link rel="stylesheet" href="style.css?v=58">
+<link rel="stylesheet" href="style.css?v=59">
 </head>
 <body>
 <header class="site-header">
@@ -103,7 +103,10 @@
     <section class="panel" aria-labelledby="freq-title">
       <div class="section-head">
         <h2 id="freq-title">周波数</h2>
-        <output id="freq-out">1 Hz</output>
+        <span class="freq-display-wrap" title="ダブルクリックで編集">
+          <input id="freq-input" class="freq-display" value="1" readonly aria-label="周波数（ダブルクリックで編集）">
+          <span class="freq-unit">Hz</span>
+        </span>
       </div>
       <div class="freq-control">
         <label class="visually-hidden" for="freq">周波数</label>
@@ -114,11 +117,6 @@
           <button class="chip" data-f="2">100 Hz</button>
           <button class="chip" data-f="4">10 kHz</button>
         </div>
-      </div>
-      <div class="freq-direct">
-        <label for="freq-input">直接入力</label>
-        <input id="freq-input" value="1" inputmode="decimal" autocomplete="off" spellcheck="false">
-        <span class="hint">Hz</span>
       </div>
 
       <div class="readout">
@@ -208,6 +206,6 @@
 
 <input type="file" id="load-file" accept="application/json,.json" hidden>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=58"></script>
+<script src="app.js?v=59"></script>
 </body>
 </html>

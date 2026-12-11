@@ -84,7 +84,7 @@ function fmtFreqInput(f) {
 
 function syncFreqInput() {
   const el = document.getElementById('freq-input');
-  if (el && document.activeElement !== el) el.value = fmtFreqInput(Math.pow(10, state.fLog));
+  if (el && el.readOnly) el.value = fmtFreqInput(Math.pow(10, state.fLog));
 }
 
 function fmtCompactSI(v, unit = '') {
@@ -2126,10 +2126,8 @@ function loop(now) {
   }
 
   const f = Math.pow(10, state.fLog);
-  const freqOut = document.getElementById('freq-out');
-  if (freqOut) freqOut.textContent = fmtFreq(f);
   const freqInputEl = document.getElementById('freq-input');
-  if (freqInputEl && document.activeElement !== freqInputEl) freqInputEl.value = fmtFreqInput(f);
+  if (freqInputEl && freqInputEl.readOnly) freqInputEl.value = fmtFreqInput(f);
 
   const w = 2 * Math.PI * f;
   const view = solveAt(w);
@@ -3233,8 +3231,6 @@ function syncControls() {
   if (amp) amp.value = state.amp;
   const freq = document.getElementById('freq');
   if (freq) freq.value = state.fLog;
-  const freqOut = document.getElementById('freq-out');
-  if (freqOut) freqOut.textContent = fmtFreq(Math.pow(10, state.fLog));
   syncFreqInput();
   const speed = document.getElementById('speed');
   if (speed) speed.value = state.speedLog;
@@ -3381,7 +3377,6 @@ function bindUi() {
   const setFreq = (lf) => {
     state.fLog = Math.min(6, Math.max(-3, lf));
     freq.value = state.fLog;
-    document.getElementById('freq-out').textContent = fmtFreq(Math.pow(10, state.fLog));
     syncFreqInput();
   };
   freq.addEventListener('input', () => setFreq(parseFloat(freq.value)));
@@ -3394,17 +3389,33 @@ function bindUi() {
       const val = parseNum(raw);
       if (!(val > 0) || !isFinite(val)) {
         showToast('周波数の形式が違います（例: 1k, 100m, 10）');
+        freqInput.readOnly = true;
         syncFreqInput();
         return;
       }
       setFreq(Math.log10(val));
+      freqInput.readOnly = true;
+      syncFreqInput();
       saveState();
     };
-    freqInput.addEventListener('change', applyFreqInput);
+    freqInput.addEventListener('dblclick', () => {
+      freqInput.readOnly = false;
+      freqInput.value = fmtFreqInput(Math.pow(10, state.fLog));
+      freqInput.focus();
+      if (typeof freqInput.select === 'function') freqInput.select();
+    });
+    freqInput.addEventListener('change', () => { if (!freqInput.readOnly) applyFreqInput(); });
+    freqInput.addEventListener('blur', () => { if (!freqInput.readOnly) applyFreqInput(); });
     freqInput.addEventListener('keydown', (e) => {
+      if (freqInput.readOnly) return;
       if (e.key === 'Enter') {
         e.preventDefault();
         applyFreqInput();
+        freqInput.blur();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        freqInput.readOnly = true;
+        syncFreqInput();
         freqInput.blur();
       }
     });
