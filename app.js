@@ -2239,9 +2239,18 @@ function renderSelectedPanel() {
     });
     wrap.append(lbl, inp);
     panel.append(wrap);
+    const row = document.createElement('div');
+    row.className = 'sel-actions';
+    const rot = document.createElement('button');
+    rot.type = 'button';
+    rot.className = 'btn ghost sel-rotate';
+    rot.textContent = selBlock.orientation === 'v' ? '横向きにする' : '縦向きにする';
+    rot.addEventListener('click', () => { rotateSelected(); });
+    row.append(rot);
+    panel.append(row);
     const p = document.createElement('p');
     p.className = 'note';
-    p.textContent = '数値はダブルクリックで枠内編集';
+    p.textContent = '数値はダブルクリックで枠内編集 / R でも回転';
     panel.append(p);
   }
 }
@@ -2869,6 +2878,10 @@ function moveBlock(fromKey, toKey) {
   }
   state.cells.delete(fromKey);
   state.cells.set(toKey, from);
+  if (from.kind === 'comp') {
+    const pc = parseCellKey(toKey);
+    if (pc) from.orientation = autoOrientation(pc.x, pc.y);
+  }
   if (from.kind === 'terminal') {
     const src = state.source;
     const p = parseCellKey(toKey);
