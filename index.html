@@ -6,7 +6,7 @@
 <title>EIS フロー</title>
 <meta name="description" content="電気化学インピーダンス (EIS) の等価回路をグリッド上で組み、電流の流れを線の太さと流れで可視化するシミュレータ。">
 <link rel="stylesheet" href="vendor/dads/tokens.css">
-<link rel="stylesheet" href="style.css?v=52">
+<link rel="stylesheet" href="style.css?v=53">
 </head>
 <body>
 <header class="site-header">
@@ -82,6 +82,15 @@
           <span class="tray-label">選択中の部品 <span class="hint">ダブルクリックで枠内編集</span></span>
           <div id="selected-panel" class="selected-panel">
             <p class="note">なし</p>
+          </div>
+        </div>
+        <div class="tray-group tray-io">
+          <span class="tray-label">保存・共有</span>
+          <div class="io-row">
+            <button type="button" class="btn ghost" id="save-json">JSON保存</button>
+            <button type="button" class="btn ghost" id="load-json">読込</button>
+            <button type="button" class="btn ghost" id="share-link">共有リンク</button>
+            <button type="button" class="btn ghost" id="save-png">PNG</button>
           </div>
         </div>
       </div>
@@ -184,12 +193,14 @@
           </div>
         </div>
 
-        <p class="small tray-hint">値は <code>1m</code> <code>4.7k</code> <code>10u</code> <code>2.2M</code> のように接頭辞付きで入力できます。Esc: 選択解除 / Del: 削除 / 1-5: ツール切替 / R: 選択中の部品を回転。</p>
+        <p class="small tray-hint">値は <code>1m</code> <code>4.7k</code> <code>10u</code> <code>2.2M</code> のように接頭辞付きで入力できます。Esc: 選択解除 / Del: 削除 / 1-5: ツール切替。JSON保存・共有リンク・PNGで持ち出せます。</p>
       </div>
     </details>
   </aside>
 </main>
 
-<script src="app.js?v=52"></script>
+<input type="file" id="load-file" accept="application/json,.json" hidden>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="app.js?v=53"></script>
 </body>
 </html>

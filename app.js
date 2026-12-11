@@ -3042,78 +3042,91 @@ function applyCells(arr) {
   if (maxId >= nextId) nextId = maxId + 1;
 }
 
+function serializeState() {
+  const arr = [];
+  for (const [key, block] of state.cells) {
+    if (block.kind === 'wire') arr.push({ key, kind: 'wire', name: block.name || '', id: block.id });
+    else if (block.kind === 'comp') arr.push({ key, kind: 'comp', type: block.type, name: block.name || '', params: block.params, orientation: block.orientation, id: block.id });
+    else if (block.kind === 'terminal') arr.push({ key, kind: 'terminal', side: block.side, label: block.label, id: block.id });
+  }
+  return {
+    v: 6,
+    cells: arr,
+    regions: state.regions.map((r) => ({ ...r })),
+    nextRegionId,
+    source: state.source,
+    preset: state.preset,
+    amp: state.amp,
+    fLog: state.fLog,
+    speedLog: state.speedLog,
+    nextId,
+  };
+}
+
 function saveState() {
   try {
-    const arr = [];
-    for (const [key, block] of state.cells) {
-      if (block.kind === 'wire') arr.push({ key, kind: 'wire', name: block.name || '', id: block.id });
-      else if (block.kind === 'comp') arr.push({ key, kind: 'comp', type: block.type, name: block.name || '', params: block.params, orientation: block.orientation, id: block.id });
-      else if (block.kind === 'terminal') arr.push({ key, kind: 'terminal', side: block.side, label: block.label, id: block.id });
-    }
-    localStorage.setItem('eis-flow/6', JSON.stringify({
-      v: 6,
-      cells: arr,
-      regions: state.regions,
-      nextRegionId,
-      source: state.source,
-      preset: state.preset,
-      amp: state.amp,
-      fLog: state.fLog,
-      speedLog: state.speedLog,
-      nextId,
-    }));
+    localStorage.setItem('eis-flow/6', JSON.stringify(serializeState()));
   } catch (e) { /* ignore quota */ }
 }
 
-function restoreState() {
-  const readRegions = (list) => {
-    const out = [];
-    let maxId = 0;
-    if (Array.isArray(list)) {
-      for (const r of list) {
-        if (!r || !isFinite(r.x) || !isFinite(r.y) || !isFinite(r.w) || !isFinite(r.h)) continue;
-        const reg = {
-          id: isFinite(r.id) ? r.id : nextRegionId++,
-          x: Math.max(0, Math.min(COLS - 1, Math.round(r.x))),
-          y: Math.max(0, Math.min(ROWS - 1, Math.round(r.y))),
-          w: Math.max(1, Math.round(r.w)),
-          h: Math.max(1, Math.round(r.h)),
-          text: typeof r.text === 'string' ? r.text : '',
-          color: normNoteColor(r.color),
-        };
-        reg.w = Math.min(reg.w, COLS - reg.x);
-        reg.h = Math.min(reg.h, ROWS - reg.y);
-        out.push(reg);
-        if (reg.id > maxId) maxId = reg.id;
-      }
+function readRegions(list) {
+  const out = [];
+  let maxId = 0;
+  if (Array.isArray(list)) {
+    for (const r of list) {
+      if (!r || !isFinite(r.x) || !isFinite(r.y) || !isFinite(r.w) || !isFinite(r.h)) continue;
+      const reg = {
+        id: isFinite(r.id) ? r.id : nextRegionId++,
+        x: Math.max(0, Math.min(COLS - 1, Math.round(r.x))),
+        y: Math.max(0, Math.min(ROWS - 1, Math.round(r.y))),
+        w: Math.max(1, Math.round(r.w)),
+        h: Math.max(1, Math.round(r.h)),
+        text: typeof r.text === 'string' ? r.text : '',
+        color: normNoteColor(r.color),
+      };
+      reg.w = Math.min(reg.w, COLS - reg.x);
+      reg.h = Math.min(reg.h, ROWS - reg.y);
+      out.push(reg);
+      if (reg.id > maxId) maxId = reg.id;
     }
-    if (maxId >= nextRegionId) nextRegionId = maxId + 1;
-    return out;
-  };
+  }
+  if (maxId >= nextRegionId) nextRegionId = maxId + 1;
+  return out;
+}
 
-  const applySettings = (d) => {
-    state.source = normalizeSource(d.source) || makeSource(0, 3, 'E', 10, 3, 'W');
-    state.preset = typeof d.preset === 'string' ? d.preset : 'custom';
-    if (typeof d.amp === 'string') state.amp = d.amp;
-    if (isFinite(d.fLog)) state.fLog = d.fLog;
-    if (isFinite(d.speedLog)) state.speedLog = d.speedLog;
-    if (isFinite(d.nextId) && d.nextId > nextId) nextId = d.nextId;
-    state.selected = null;
-    state.selectedRegion = null;
-    state.regionPreview = null;
-  };
+function applySettings(d) {
+  state.source = normalizeSource(d.source) || makeSource(0, 3, 'E', 10, 3, 'W');
+  state.preset = typeof d.preset === 'string' ? d.preset : 'custom';
+  if (typeof d.amp === 'string') state.amp = d.amp;
+  if (isFinite(d.fLog)) state.fLog = d.fLog;
+  if (isFinite(d.speedLog)) state.speedLog = d.speedLog;
+  if (isFinite(d.nextId) && d.nextId > nextId) nextId = d.nextId;
+  state.selected = null;
+  state.selectedRegion = null;
+  state.regionPreview = null;
+}
 
+function applyStateData(d) {
+  if (!d || !Array.isArray(d.cells)) return false;
+  applyCells(d.cells);
+  state.regions = readRegions(d.regions);
+  if (isFinite(d.nextRegionId) && d.nextRegionId > nextRegionId) nextRegionId = d.nextRegionId;
+  applySettings(d);
+  recomputeOrientations();
+  state.editingCell = null;
+  state.editingNote = false;
+  state.editingName = false;
+  state.editingRegion = null;
+  hideCellEditor();
+  return true;
+}
+
+function restoreState() {
   try {
     const raw6 = localStorage.getItem('eis-flow/6');
     if (raw6) {
       const d = JSON.parse(raw6);
-      if (d && d.v === 6 && Array.isArray(d.cells)) {
-        applyCells(d.cells);
-        state.regions = readRegions(d.regions);
-        if (isFinite(d.nextRegionId) && d.nextRegionId > nextRegionId) nextRegionId = d.nextRegionId;
-        applySettings(d);
-        return true;
-      }
+      if (d && d.v === 6 && applyStateData(d)) return true;
     }
 
     const raw5 = localStorage.getItem('eis-flow/5');
@@ -3162,6 +3175,145 @@ function restoreState() {
     return false;
   } catch (e) {
     return false;
+  }
+}
+
+/* ---------- save / load / share / png ---------- */
+function encodeBase64Url(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  bytes.forEach((b) => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function decodeBase64Url(str) {
+  let s = str.replace(/-/g, '+').replace(/_/g, '/');
+  while (s.length % 4) s += '=';
+  const bin = atob(s);
+  return new TextDecoder().decode(Uint8Array.from(bin, (ch) => ch.charCodeAt(0)));
+}
+
+function restoreFromHash() {
+  const m = location.hash.match(/[#&]s=([A-Za-z0-9_-]+)/);
+  if (!m) return false;
+  try {
+    return applyStateData(JSON.parse(decodeBase64Url(m[1])));
+  } catch (e) {
+    return false;
+  }
+}
+
+function syncControls() {
+  const preset = document.getElementById('preset');
+  if (preset) preset.value = state.preset;
+  const amp = document.getElementById('amp');
+  if (amp) amp.value = state.amp;
+  const freq = document.getElementById('freq');
+  if (freq) freq.value = state.fLog;
+  const freqOut = document.getElementById('freq-out');
+  if (freqOut) freqOut.textContent = fmtFreq(Math.pow(10, state.fLog));
+  const speed = document.getElementById('speed');
+  if (speed) speed.value = state.speedLog;
+  const speedOut = document.getElementById('speed-out');
+  if (speedOut) speedOut.textContent = fmtFreq(Math.pow(10, state.speedLog));
+}
+
+let toastTimer = null;
+function showToast(message) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) { /* fall through */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+function downloadJSON() {
+  try {
+    const blob = new Blob([JSON.stringify(serializeState(), null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    const d = new Date();
+    const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
+    a.download = `eis-flow-${stamp}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    showToast('JSON を保存しました');
+  } catch (e) {
+    showToast('JSON を保存できませんでした');
+  }
+}
+
+async function importJSONFile(file) {
+  try {
+    const text = await file.text();
+    const d = JSON.parse(text);
+    if (!applyStateData(d)) throw new Error('invalid');
+    markDirty();
+    renderSidebar();
+    syncControls();
+    showToast('回路を読み込みました');
+  } catch (e) {
+    showToast('読み込めませんでした（JSON 形式を確認してください）');
+  }
+}
+
+async function shareLink() {
+  try {
+    const hash = '#s=' + encodeBase64Url(JSON.stringify(serializeState()));
+    const url = location.origin + location.pathname + hash;
+    const ok = await copyText(url);
+    if (!ok) {
+      window.prompt('共有リンク（コピーしてください）', url);
+    }
+    showToast(ok ? '共有リンクをコピーしました' : '共有リンクを表示しました');
+  } catch (e) {
+    showToast('共有リンクを作れませんでした');
+  }
+}
+
+function exportPNG() {
+  try {
+    canvas.circuit.toBlob((blob) => {
+      if (!blob) { showToast('PNG を保存できませんでした'); return; }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      const d = new Date();
+      const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+      a.download = `eis-flow-${stamp}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      showToast('PNG を保存しました');
+    }, 'image/png');
+  } catch (e) {
+    showToast('PNG を保存できませんでした');
   }
 }
 
@@ -3241,6 +3393,23 @@ function bindUi() {
       renderNoteColors();
     });
   });
+  const saveJson = document.getElementById('save-json');
+  if (saveJson) saveJson.addEventListener('click', downloadJSON);
+  const loadJson = document.getElementById('load-json');
+  const loadFile = document.getElementById('load-file');
+  if (loadJson && loadFile) {
+    loadJson.addEventListener('click', () => loadFile.click());
+    loadFile.addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (f) importJSONFile(f);
+      e.target.value = '';
+    });
+  }
+  const shareBtn = document.getElementById('share-link');
+  if (shareBtn) shareBtn.addEventListener('click', shareLink);
+  const pngBtn = document.getElementById('save-png');
+  if (pngBtn) pngBtn.addEventListener('click', exportPNG);
+
   canvas.circuit.addEventListener('pointerdown', onPointerDown);
   canvas.circuit.addEventListener('pointermove', onPointerMove);
   canvas.circuit.addEventListener('pointerup', onPointerUp);
@@ -3300,13 +3469,9 @@ function bindUi() {
 function boot() {
   readColors();
   bindUi();
-  if (!restoreState()) loadPreset('randles');
+  if (!restoreFromHash() && !restoreState()) loadPreset('randles');
   else {
-    document.getElementById('preset').value = state.preset;
-    document.getElementById('amp').value = state.amp;
-    document.getElementById('freq').value = state.fLog;
-    document.getElementById('speed').value = state.speedLog;
-    document.getElementById('speed-out').textContent = fmtFreq(Math.pow(10, state.speedLog));
+    syncControls();
     computeCurves();
   }
   renderSidebar();
@@ -3361,6 +3526,11 @@ window.__eisTest = {
   cellKey,
   COLS,
   ROWS,
+  serializeState,
+  applyStateData,
+  restoreFromHash,
+  downloadJSON,
+  shareLink,
   getRegions,
   addRegion,
   clearRegions,

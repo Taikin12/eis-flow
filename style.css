@@ -1158,3 +1158,45 @@ code {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* save / share */
+.tray-io .io-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tray-io .btn {
+  min-height: 36px;
+  padding: 0 10px;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 1000;
+  max-width: 80vw;
+  padding: 10px 16px;
+  border-radius: var(--border-radius-8);
+  background: var(--ink);
+  color: var(--color-neutral-white);
+  font-size: var(--font-size-14);
+  font-weight: 700;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+@media (max-width: 760px) {
+  .tray-io .btn {
+    min-height: 44px;
+  }
+}
