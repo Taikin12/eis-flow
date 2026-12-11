@@ -1764,14 +1764,40 @@ function waveInfo(view) {
   };
 }
 
-function autoOrientation(x, y) {
+function orientationAt(x, y, current) {
   const occ = (side) => {
     const n = neighborOf(x, y, side);
     return state.cells.has(cellKey(n.x, n.y)) ? 1 : 0;
   };
-  const ns = occ('N') + occ('S');
-  const we = occ('W') + occ('E');
-  return ns > we ? 'v' : 'h';
+  const n = occ('N');
+  const s = occ('S');
+  const e = occ('E');
+  const w = occ('W');
+  if (n && s) return 'v';
+  if (e && w) return 'h';
+  if (n + s > e + w) return 'v';
+  if (e + w > n + s) return 'h';
+  if (n + s > 0) return 'v';
+  return current === 'v' ? 'v' : 'h';
+}
+
+function autoOrientation(x, y) {
+  return orientationAt(x, y, 'h');
+}
+
+function recomputeOrientations() {
+  let changed = false;
+  for (const [key, block] of state.cells) {
+    if (block.kind !== 'comp') continue;
+    const p = parseCellKey(key);
+    if (!p) continue;
+    const next = orientationAt(p.x, p.y, block.orientation);
+    if (next !== block.orientation) {
+      block.orientation = next;
+      changed = true;
+    }
+  }
+  return changed;
 }
 
 function drawWaveLissa(ctx, W, H, view, V, I, isComp) {
@@ -2239,18 +2265,9 @@ function renderSelectedPanel() {
     });
     wrap.append(lbl, inp);
     panel.append(wrap);
-    const row = document.createElement('div');
-    row.className = 'sel-actions';
-    const rot = document.createElement('button');
-    rot.type = 'button';
-    rot.className = 'btn ghost sel-rotate';
-    rot.textContent = selBlock.orientation === 'v' ? '横向きにする' : '縦向きにする';
-    rot.addEventListener('click', () => { rotateSelected(); });
-    row.append(rot);
-    panel.append(row);
     const p = document.createElement('p');
     p.className = 'note';
-    p.textContent = '数値はダブルクリックで枠内編集 / R でも回転';
+    p.textContent = '数値はダブルクリックで枠内編集 / 向きは周囲に合わせて自動';
     panel.append(p);
   }
 }
@@ -2856,14 +2873,6 @@ function placeComp(key, type, orientation) {
   renderSidebar();
 }
 
-function rotateSelected() {
-  if (!state.selected) return;
-  const found = getBlockById(state.selected);
-  if (!found || found.block.kind !== 'comp') return;
-  found.block.orientation = found.block.orientation === 'v' ? 'h' : 'v';
-  markDirty();
-  renderSidebar();
-}
 
 function moveBlock(fromKey, toKey) {
   if (fromKey === toKey) return false;
@@ -3145,6 +3154,7 @@ function restoreState() {
 }
 
 function markDirty() {
+  recomputeOrientations();
   computeCurves();
   saveState();
 }
@@ -3270,8 +3280,6 @@ function bindUi() {
       setTool('erase');
     } else if (e.key === '4') {
       setTool('note');
-    } else if (e.key === 'r' || e.key === 'R') {
-      rotateSelected();
     }
   });
 }
@@ -3306,7 +3314,6 @@ window.__eisTest = {
   buildTopology,
   placeComp,
   autoOrientation,
-  rotateSelected,
   toggleWire,
   ensureWire,
   eraseCell,
