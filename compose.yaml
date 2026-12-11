@@ -1,0 +1,6 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8505:80"
+    restart: unless-stopped

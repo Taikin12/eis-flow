@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EIS フロー</title>
+<meta name="description" content="電気化学インピーダンス (EIS) の等価回路をグリッド上で組み、電流の流れを線の太さと流れで可視化するシミュレータ。">
+<link rel="stylesheet" href="vendor/dads/tokens.css">
+<link rel="stylesheet" href="style.css?v=43">
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <h1>EIS フロー</h1>
+    <span class="header-tag">EIS FLOW · ブラウザ内だけで計算</span>
+  </div>
+</header>
+
+<main class="layout">
+  <div class="workspace">
+    <section class="panel canvas-panel" aria-labelledby="canvas-title">
+      <div class="section-head">
+        <h2 id="canvas-title">回路と電流</h2>
+        <span class="section-note">線の太さ = |I| · 破線の向き = 瞬時電流</span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="circuit" aria-label="等価回路と電流の流れ"></canvas>
+        <div class="canvas-tools" aria-label="表示の拡大・移動">
+          <button type="button" id="zoom-in" aria-label="拡大">＋</button>
+          <button type="button" id="zoom-out" aria-label="縮小">−</button>
+          <button type="button" id="zoom-fit" aria-label="全体を表示">全体</button>
+        </div>
+        <div id="cell-editor" hidden></div>
+      </div>
+    </section>
+
+    <section class="panel tray" aria-label="ツールと部品">
+      <div class="tray-row tray-row-main">
+        <div class="tray-group tray-tools">
+          <span class="tray-label">ツール</span>
+          <div class="tool-row">
+            <button class="tool-btn" data-tool="hand">移動</button>
+            <button class="tool-btn" data-tool="select">選択</button>
+            <button class="tool-btn" data-tool="wire">配線</button>
+            <button class="tool-btn" data-tool="erase">消去</button>
+            <button class="tool-btn" data-tool="note">注釈</button>
+          </div>
+          <span class="tray-hint hint-long">1マスに1ブロック（セル中央）・ダブルクリックで枠内の値を編集・注釈: ドラッグで背景色 / ブロックをクリックで名前変更</span>
+          <span class="tray-hint zoom-hint">ホイール/ピンチで拡大・移動ツールでパン</span>
+          <span class="tray-hint hint-mobile">ダブルクリックで値編集 / ピンチで拡大</span>
+        </div>
+
+        <div class="tray-group tray-palette">
+          <span class="tray-label">部品</span>
+          <div class="palette">
+            <button data-ctool="R" aria-label="抵抗 R"><span>R</span></button>
+            <button data-ctool="C" aria-label="キャパシタ C"><span>C</span></button>
+            <button data-ctool="L" aria-label="コイル L"><span>L</span></button>
+            <button data-ctool="CPE" aria-label="CPE (Q, n)"><span>CPE</span></button>
+            <button data-ctool="W" aria-label="Warburg W"><span>W</span></button>
+            <button data-ctool="Ws" aria-label="有限長 Ws"><span>Ws</span></button>
+            <button data-ctool="WIRE" class="wire-swatch" aria-label="配線ブロック">
+              <span class="wire-glyph" aria-hidden="true"></span>
+              <span class="wire-label">配線ブロック</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="tray-group tray-note-colors" id="note-colors" hidden>
+          <span class="tray-label">注釈の色</span>
+          <div class="note-colors">
+            <button type="button" class="note-color note-gray" data-note-color="gray" aria-label="注釈の色: グレー"></button>
+            <button type="button" class="note-color note-orange" data-note-color="orange" aria-label="注釈の色: オレンジ"></button>
+            <button type="button" class="note-color note-green" data-note-color="green" aria-label="注釈の色: 緑"></button>
+            <button type="button" class="note-color note-blue" data-note-color="blue" aria-label="注釈の色: 青"></button>
+            <button type="button" class="note-color note-purple" data-note-color="purple" aria-label="注釈の色: 紫"></button>
+            <button type="button" class="note-color note-yellow active" data-note-color="yellow" aria-label="注釈の色: 黄色"></button>
+          </div>
+        </div>
+
+        <div class="tray-group selected-block" id="selected-block">
+          <span class="tray-label">選択中の部品 <span class="hint">ダブルクリックで枠内編集</span></span>
+          <div id="selected-panel" class="selected-panel">
+            <p class="note">なし</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <aside class="sidebar" aria-label="周波数とプロット">
+    <section class="panel" aria-labelledby="freq-title">
+      <div class="section-head">
+        <h2 id="freq-title">周波数</h2>
+        <output id="freq-out">1 Hz</output>
+      </div>
+      <div class="freq-control">
+        <label class="visually-hidden" for="freq">周波数</label>
+        <input id="freq" type="range" min="-3" max="6" step="0.01" value="0">
+        <div class="tick-row">
+          <button class="chip" data-f="-2">10 mHz</button>
+          <button class="chip" data-f="0">1 Hz</button>
+          <button class="chip" data-f="2">100 Hz</button>
+          <button class="chip" data-f="4">10 kHz</button>
+        </div>
+      </div>
+
+      <div class="readout">
+        <div><span>|Z|</span><strong id="ro-z">–</strong></div>
+        <div><span>∠Z</span><strong id="ro-phase">–</strong></div>
+        <div><span>|I|</span><strong id="ro-i">–</strong></div>
+      </div>
+    </section>
+
+    <section class="panel wave-panel" aria-labelledby="wave-heading">
+      <div class="section-head">
+        <h2 id="wave-heading">波形</h2>
+        <span class="section-note" id="wave-title">電源</span>
+      </div>
+      <div class="wave-split">
+        <div class="wave-pane wave-pane-time">
+          <div class="wave-pane-label">波形</div>
+          <canvas id="wave" aria-label="電圧と電流の波形"></canvas>
+        </div>
+        <div class="wave-pane wave-pane-lissa">
+          <div class="wave-pane-label">リサージュ</div>
+          <canvas id="lissa" aria-label="電圧と電流のリサージュ"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <div class="plot-row">
+      <section class="panel" aria-labelledby="nyq-title">
+        <div class="section-head">
+          <h2 id="nyq-title">ナイキスト図</h2>
+          <span class="section-note" id="nyq-note">–</span>
+        </div>
+        <canvas id="nyquist" aria-label="Nyquist プロット"></canvas>
+      </section>
+
+      <section class="panel" aria-labelledby="bode-title">
+        <div class="section-head">
+          <h2 id="bode-title">ボード図</h2>
+          <span class="section-note">|Z| と位相</span>
+        </div>
+        <canvas id="bode-mag" aria-label="Bode 振幅"></canvas>
+        <canvas id="bode-phase" aria-label="Bode 位相"></canvas>
+      </section>
+    </div>
+
+    <details class="settings-drawer" id="settings-drawer">
+      <summary>条件・部品設定</summary>
+      <div class="drawer-body">
+        <div class="drawer-grid">
+          <div class="field drawer-preset">
+            <label for="preset">プリセット</label>
+            <div class="preset-row">
+              <select id="preset">
+                <option value="randles">Randles（Rs + R‖C）</option>
+                <option value="randles-w">Randles + 拡散（Rs + C‖(R+W)）</option>
+                <option value="two-tau">2 時定数（Rs + R‖C + R‖C）</option>
+                <option value="porous">多孔質電極（Rs + R‖CPE）</option>
+                <option value="ws">有限長拡散（Rs + C‖(R+Ws)）</option>
+                <option value="coil">コイル入り（Rs + L + R‖C）</option>
+                <option value="resistor">抵抗のみ</option>
+              </select>
+              <button class="btn ghost" id="reset">戻す</button>
+            </div>
+          </div>
+
+          <div class="field drawer-amp">
+            <label for="amp">印加振幅 <span class="hint">V</span></label>
+            <input id="amp" value="10m" autocomplete="off" spellcheck="false">
+          </div>
+
+          <div class="field drawer-speed">
+            <label for="speed">アニメの速さ <output id="speed-out">0.40 Hz</output></label>
+            <input id="speed" type="range" min="-1" max="0.7" step="0.01" value="-0.4">
+          </div>
+
+          <div class="field checks drawer-checks">
+            <label class="check"><input id="playing" type="checkbox" checked> 流れを再生</label>
+            <label class="check"><input id="sweep" type="checkbox"> 周波数を自動スイープ（低 ⇄ 高）</label>
+          </div>
+        </div>
+
+        <p class="small tray-hint">値は <code>1m</code> <code>4.7k</code> <code>10u</code> <code>2.2M</code> のように接頭辞付きで入力できます。Esc: 選択解除 / Del: 削除 / 1-5: ツール切替 / R: 選択中の部品を回転。</p>
+      </div>
+    </details>
+  </aside>
+</main>
+
+<script src="app.js?v=43"></script>
+</body>
+</html>
