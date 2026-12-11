@@ -6,7 +6,7 @@
 <title>EIS フロー</title>
 <meta name="description" content="電気化学インピーダンス (EIS) の等価回路をグリッド上で組み、電流の流れを線の太さと流れで可視化するシミュレータ。">
 <link rel="stylesheet" href="vendor/dads/tokens.css">
-<link rel="stylesheet" href="style.css?v=57">
+<link rel="stylesheet" href="style.css?v=58">
 </head>
 <body>
 <header class="site-header">
@@ -115,6 +115,11 @@
           <button class="chip" data-f="4">10 kHz</button>
         </div>
       </div>
+      <div class="freq-direct">
+        <label for="freq-input">直接入力</label>
+        <input id="freq-input" value="1" inputmode="decimal" autocomplete="off" spellcheck="false">
+        <span class="hint">Hz</span>
+      </div>
 
       <div class="readout">
         <div><span>|Z|</span><strong id="ro-z">–</strong></div>
@@ -203,6 +208,6 @@
 
 <input type="file" id="load-file" accept="application/json,.json" hidden>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=57"></script>
+<script src="app.js?v=58"></script>
 </body>
 </html>

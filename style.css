@@ -1275,3 +1275,35 @@ code {
   gap: 12px;
   margin-left: auto;
 }
+
+.freq-direct {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.freq-direct label {
+  color: var(--dim);
+  font-size: var(--font-size-14);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.freq-direct input {
+  width: 110px;
+  min-height: 36px;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--color-neutral-solid-gray-600);
+  border-radius: var(--border-radius-8);
+  background: var(--surface);
+  color: var(--ink);
+  font: 700 var(--font-size-14) / 1.4 var(--font-family-mono);
+  text-align: right;
+}
+
+.freq-direct input:focus {
+  border-color: var(--blue);
+  outline: 2px solid var(--blue-line);
+  outline-offset: 1px;
+}

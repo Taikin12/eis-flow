@@ -66,6 +66,27 @@ function fmtFreq(f) {
   return fmtSI(f, 'Hz');
 }
 
+function fmtFreqInput(f) {
+  if (!(f > 0)) return '';
+  const units = [[1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm']];
+  for (const [m, u] of units) {
+    if (f >= m * 0.999) {
+      const v = f / m;
+      let s = v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2);
+      if (s.includes('.')) s = s.replace(/0+$/, '').replace(/\.$/, '');
+      return s + u;
+    }
+  }
+  let s = (f / 1e-3).toFixed(2);
+  if (s.includes('.')) s = s.replace(/0+$/, '').replace(/\.$/, '');
+  return s + 'm';
+}
+
+function syncFreqInput() {
+  const el = document.getElementById('freq-input');
+  if (el && document.activeElement !== el) el.value = fmtFreqInput(Math.pow(10, state.fLog));
+}
+
 function fmtCompactSI(v, unit = '') {
   if (!isFinite(v)) return '∞';
   if (v === 0) return `0 ${unit}`.trim();
@@ -2107,6 +2128,8 @@ function loop(now) {
   const f = Math.pow(10, state.fLog);
   const freqOut = document.getElementById('freq-out');
   if (freqOut) freqOut.textContent = fmtFreq(f);
+  const freqInputEl = document.getElementById('freq-input');
+  if (freqInputEl && document.activeElement !== freqInputEl) freqInputEl.value = fmtFreqInput(f);
 
   const w = 2 * Math.PI * f;
   const view = solveAt(w);
@@ -3212,6 +3235,7 @@ function syncControls() {
   if (freq) freq.value = state.fLog;
   const freqOut = document.getElementById('freq-out');
   if (freqOut) freqOut.textContent = fmtFreq(Math.pow(10, state.fLog));
+  syncFreqInput();
   const speed = document.getElementById('speed');
   if (speed) speed.value = state.speedLog;
   const speedOut = document.getElementById('speed-out');
@@ -3358,9 +3382,34 @@ function bindUi() {
     state.fLog = Math.min(6, Math.max(-3, lf));
     freq.value = state.fLog;
     document.getElementById('freq-out').textContent = fmtFreq(Math.pow(10, state.fLog));
+    syncFreqInput();
   };
   freq.addEventListener('input', () => setFreq(parseFloat(freq.value)));
   document.querySelectorAll('.chip').forEach((b) => b.addEventListener('click', () => setFreq(parseFloat(b.dataset.f))));
+
+  const freqInput = document.getElementById('freq-input');
+  if (freqInput) {
+    const applyFreqInput = () => {
+      const raw = freqInput.value.trim().replace(/hz/ig, '').replace(/\s+/g, '');
+      const val = parseNum(raw);
+      if (!(val > 0) || !isFinite(val)) {
+        showToast('周波数の形式が違います（例: 1k, 100m, 10）');
+        syncFreqInput();
+        return;
+      }
+      setFreq(Math.log10(val));
+      saveState();
+    };
+    freqInput.addEventListener('change', applyFreqInput);
+    freqInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        applyFreqInput();
+        freqInput.blur();
+      }
+    });
+    syncFreqInput();
+  }
 
   const speed = document.getElementById('speed');
   speed.addEventListener('input', () => {
