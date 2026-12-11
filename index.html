@@ -6,13 +6,24 @@
 <title>EIS フロー</title>
 <meta name="description" content="電気化学インピーダンス (EIS) の等価回路をグリッド上で組み、電流の流れを線の太さと流れで可視化するシミュレータ。">
 <link rel="stylesheet" href="vendor/dads/tokens.css">
-<link rel="stylesheet" href="style.css?v=54">
+<link rel="stylesheet" href="style.css?v=56">
 </head>
 <body>
 <header class="site-header">
   <div class="header-inner">
     <h1>EIS フロー</h1>
-    <span class="header-tag">EIS FLOW · ブラウザ内だけで計算</span>
+    <div class="header-actions">
+      <details class="io-menu" id="io-menu">
+        <summary>保存・共有</summary>
+        <div class="io-menu-list">
+          <button type="button" id="save-json">JSON保存</button>
+          <button type="button" id="load-json">回路を読み込む</button>
+          <button type="button" id="share-link">共有リンクをコピー</button>
+          <button type="button" id="save-png">PNG画像を保存</button>
+        </div>
+      </details>
+      <span class="header-tag">EIS FLOW · ブラウザ内だけで計算</span>
+    </div>
   </div>
 </header>
 
@@ -82,15 +93,6 @@
           <span class="tray-label">選択中の部品 <span class="hint">ダブルクリックで枠内編集</span></span>
           <div id="selected-panel" class="selected-panel">
             <p class="note">なし</p>
-          </div>
-        </div>
-        <div class="tray-group tray-io">
-          <span class="tray-label">保存・共有</span>
-          <div class="io-row">
-            <button type="button" class="btn ghost" id="save-json">JSON保存</button>
-            <button type="button" class="btn ghost" id="load-json">読込</button>
-            <button type="button" class="btn ghost" id="share-link">共有リンク</button>
-            <button type="button" class="btn ghost" id="save-png">PNG</button>
           </div>
         </div>
       </div>
@@ -201,6 +203,6 @@
 
 <input type="file" id="load-file" accept="application/json,.json" hidden>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=54"></script>
+<script src="app.js?v=56"></script>
 </body>
 </html>

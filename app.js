@@ -3393,12 +3393,14 @@ function bindUi() {
       renderNoteColors();
     });
   });
+  const ioMenu = document.getElementById('io-menu');
+  const closeIoMenu = () => { if (ioMenu) ioMenu.open = false; };
   const saveJson = document.getElementById('save-json');
-  if (saveJson) saveJson.addEventListener('click', downloadJSON);
+  if (saveJson) saveJson.addEventListener('click', () => { downloadJSON(); closeIoMenu(); });
   const loadJson = document.getElementById('load-json');
   const loadFile = document.getElementById('load-file');
   if (loadJson && loadFile) {
-    loadJson.addEventListener('click', () => loadFile.click());
+    loadJson.addEventListener('click', () => { loadFile.click(); closeIoMenu(); });
     loadFile.addEventListener('change', (e) => {
       const f = e.target.files && e.target.files[0];
       if (f) importJSONFile(f);
@@ -3406,9 +3408,12 @@ function bindUi() {
     });
   }
   const shareBtn = document.getElementById('share-link');
-  if (shareBtn) shareBtn.addEventListener('click', shareLink);
+  if (shareBtn) shareBtn.addEventListener('click', () => { shareLink(); closeIoMenu(); });
   const pngBtn = document.getElementById('save-png');
-  if (pngBtn) pngBtn.addEventListener('click', exportPNG);
+  if (pngBtn) pngBtn.addEventListener('click', () => { exportPNG(); closeIoMenu(); });
+  document.addEventListener('pointerdown', (e) => {
+    if (ioMenu && ioMenu.open && !ioMenu.contains(e.target)) ioMenu.open = false;
+  });
 
   canvas.circuit.addEventListener('pointerdown', onPointerDown);
   canvas.circuit.addEventListener('pointermove', onPointerMove);
