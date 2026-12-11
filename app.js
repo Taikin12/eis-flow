@@ -980,12 +980,13 @@ function drawGlyph(ctx, type, cx, cy, col) {
       break;
     }
     case 'L': {
+      const r = 4.6;
+      const start = cx - 3 * r;
       ctx.moveTo(cx - 18, cy);
-      const r = 4.4;
+      ctx.lineTo(start, cy);
       for (let i = 0; i < 3; i++) {
-        ctx.arc(cx - 14 + i * 2 * r, cy, r, Math.PI, 0, true);
+        ctx.arc(start + r + i * 2 * r, cy, r, Math.PI, 0, false);
       }
-      ctx.moveTo(cx + 14, cy);
       ctx.lineTo(cx + 18, cy);
       break;
     }
@@ -1050,27 +1051,45 @@ function drawElemBody(ctx, x, y, w, h, block, selected, hideValue) {
   roundRect(ctx, x, y, w, h, radius);
   ctx.clip();
 
+  const vertical = block.orientation === 'v';
   ctx.textBaseline = 'middle';
-  ctx.textAlign = 'center';
   ctx.fillStyle = col;
-  ctx.font = `800 ${fs}px ui-monospace, monospace`;
-  ctx.fillText(labelText, x + w / 2, y + 13, w - 12);
 
-  if (!hideValue) {
+  if (vertical) {
+    // top row: name (left) and value (right); glyph in the lower half
+    ctx.font = `800 ${Math.max(7.5, Math.min(9, w * 0.18))}px ui-monospace, monospace`;
+    ctx.textAlign = 'left';
+    ctx.fillText(labelText, x + 6, y + 10, w * 0.34);
+
+    if (!hideValue) {
+      ctx.fillStyle = colors.ink;
+      ctx.font = `700 ${Math.max(7, Math.min(8.5, w * 0.16))}px ui-monospace, monospace`;
+      ctx.textAlign = 'right';
+      ctx.fillText(compactParamText(block), x + w - 6, y + 10, w * 0.5);
+    }
+  } else {
+    if (!hideValue) {
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillStyle = colors.ink;
+      ctx.font = `700 ${Math.max(8, Math.min(9.5, w * 0.16))}px ui-monospace, monospace`;
+      ctx.fillText(compactParamText(block), x + w / 2, y + h - 5, w - 12);
+    }
     ctx.textAlign = 'center';
-    ctx.textBaseline = 'bottom';
-    ctx.fillStyle = colors.ink;
-    ctx.font = `700 ${Math.max(8, Math.min(9.5, w * 0.16))}px ui-monospace, monospace`;
-    ctx.fillText(compactParamText(block), x + w / 2, y + h - 5, w - 12);
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = col;
+    ctx.font = `800 ${fs}px ui-monospace, monospace`;
+    ctx.fillText(labelText, x + w / 2, y + 13, w - 12);
   }
   ctx.restore();
 
   const cx = x + w / 2;
-  const cy = y + h * 0.47;
-  const gs = Math.max(0.55, Math.min(1.15, w / 74));
+  const cy = vertical ? y + h * 0.64 : y + h * 0.47;
+  let gs = Math.max(0.55, Math.min(1.15, w / 74));
+  if (vertical) gs *= 0.8;
   ctx.save();
   ctx.translate(cx, cy);
-  if (block.orientation === 'v') ctx.rotate(Math.PI / 2);
+  if (vertical) ctx.rotate(Math.PI / 2);
   ctx.scale(gs, gs);
   drawGlyph(ctx, type, 0, 0, col);
   ctx.restore();
